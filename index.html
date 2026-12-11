@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="find-logo-data" content="5" />
+    <meta name="description" content="画出车标的大致轮廓，在浏览器里找到对应的汽车品牌。笔迹不上传，匹配完全在本地完成。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 15v34' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E" />
+    <title>Find Logo · 画出车标，找到品牌</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#draw-title">跳到手绘板</a>
+    <div class="page">
+      <header class="masthead reveal">
+        <div class="masthead-text">
+          <p class="eyebrow">手绘识别 · 汽车标志</p>
+          <h1>Find Logo</h1>
+          <p class="lede">画出车标，找到品牌。用几笔轮廓，从 <span id="brand-count">--</span> 个常见汽车品牌里找出最接近的一个。</p>
+        </div>
+        <div class="masthead-meta">
+          <span class="tag tag-blue">本地匹配</span>
+          <span class="tag">无需上传</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="card composer reveal" aria-labelledby="draw-title">
+          <div class="card-head">
+            <div>
+              <p class="step">01 / 输入</p>
+              <h2 id="draw-title">手绘车标</h2>
+            </div>
+            <div class="status tag tag-green" id="status" data-state="loading" role="status" aria-live="polite">
+              <span class="led" aria-hidden="true"></span><span id="status-text">正在载入索引…</span>
+            </div>
+          </div>
+
+          <div class="pad-stage">
+            <canvas id="pad" aria-label="车标手绘板，使用鼠标、触摸或触控笔绘制" tabindex="0"></canvas>
+            <p class="pad-hint" id="pad-hint">在这里画几笔<br /><span>线条轮廓即可</span></p>
+          </div>
+
+          <div class="pad-footer">
+            <span class="meta">100 × 100 绘制区</span>
+            <div class="pad-actions">
+              <button type="button" id="undo" disabled>撤销</button>
+              <button type="button" id="clear" disabled>清空</button>
+            </div>
+          </div>
+
+          <div class="examples">
+            <p class="meta examples-title">试试示例</p>
+            <div id="sample-groups"></div>
+          </div>
+        </section>
+
+        <section class="card results reveal" aria-labelledby="result-title">
+          <div class="card-head">
+            <div>
+              <p class="step">02 / 结果</p>
+              <h2 id="result-title">匹配结果</h2>
+            </div>
+            <output class="meta timing" id="timing" aria-live="polite"></output>
+          </div>
+
+          <div class="result-bar meta">
+            <span>按形状距离排序</span>
+            <span>点击卡片复制名称</span>
+          </div>
+
+          <div class="empty" id="empty">
+            <p class="empty-mark">[ ]</p>
+            <h3>还没有笔迹</h3>
+            <p class="empty-note">在左侧画几笔，这里会实时给出最相近的品牌与它的车标图形。</p>
+          </div>
+
+          <div class="grid" id="grid" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <footer class="footer meta reveal">
+        <span>笔迹仅存于页面内存，无后端、无上传。</span>
+        <span class="shortcut"><kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销</span>
+      </footer>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
