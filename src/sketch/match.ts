@@ -14,8 +14,28 @@ import {
   type Sketch,
 } from './grid.ts';
 
-const ROTATIONS = [0, -8, 8];
-const ROTATION_PENALTY = 0.35;
+const ROTATIONS = [0, -10, 10];
+const ROTATION_PENALTY = 0.28;
+/** 形变幅度越大，代价越高：等比笔迹始终优先，只有明显更接近时才采用形变变体。 */
+const ASPECTS: [number, number][] = [
+  [0.75, 0.45],
+  [0.87, 0.22],
+  [1, 0],
+  [1.15, 0.22],
+  [1.35, 0.45],
+];
+
+/** 轻度移动平均，滤除手抖造成的高频锯齿，保留笔画整体轮廓。 */
+function smooth(strokes: Point[][]): Point[][] {
+  return strokes.map((stroke) =>
+    stroke.map(([x, y], index) => {
+      if (index === 0 || index === stroke.length - 1) return [x, y] as Point;
+      const [px, py] = stroke[index - 1];
+      const [nx, ny] = stroke[index + 1];
+      return [(px + 2 * x + nx) / 4, (py + 2 * y + ny) / 4] as Point;
+    }),
+  );
+}
 
 interface LogoShape {
   features: Features;
@@ -75,10 +95,10 @@ function score(logo: LogoShape, sketch: Sketch) {
   densityDiff /= 255 * CELLS;
 
   return (
-    1.05 * (logoToSketch + sketchToLogo) +
-    3 * headingDiff +
-    0.3 * Math.abs(sketch.enclosed - logo.enclosed) +
-    2.2 * densityDiff
+    1.3 * (logoToSketch + sketchToLogo) +
+    1.5 * headingDiff +
+    0.25 * Math.abs(sketch.enclosed - logo.enclosed) +
+    1.8 * densityDiff
   );
 }
 
@@ -88,25 +108,25 @@ interface Variant {
 }
 
 function variantsOf(strokes: Point[][]): Variant[] {
+  const source = smooth(strokes);
   const variants: Variant[] = [];
-  for (const rotation of ROTATIONS) {
-    if (rotation === 0) {
-      const sketch = buildSketch(strokes);
-      if (sketch) variants.push({ sketch, penalty: 0 });
-      continue;
+  for (const [aspect, aspectPenalty] of ASPECTS) {
+    for (const rotation of ROTATIONS) {
+      const radians = (rotation * Math.PI) / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const transformed = source.map((stroke) =>
+        stroke.map(([x, y]): Point => {
+          const dx = (x - 50) * aspect;
+          const dy = y - 50;
+          return [dx * cos - dy * sin + 50, dx * sin + dy * cos + 50];
+        }),
+      );
+      const sketch = buildSketch(transformed);
+      if (!sketch) continue;
+      const penalty = (rotation ? ROTATION_PENALTY : 0) + aspectPenalty;
+      variants.push({ sketch, penalty });
     }
-    const radians = (rotation * Math.PI) / 180;
-    const cos = Math.cos(radians);
-    const sin = Math.sin(radians);
-    const transformed = strokes.map((stroke) =>
-      stroke.map(([x, y]): Point => {
-        const dx = x - 50;
-        const dy = y - 50;
-        return [dx * cos - dy * sin + 50, dx * sin + dy * cos + 50];
-      }),
-    );
-    const sketch = buildSketch(transformed);
-    if (sketch) variants.push({ sketch, penalty: ROTATION_PENALTY });
   }
   return variants;
 }
